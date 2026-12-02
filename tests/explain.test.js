@@ -155,7 +155,8 @@ before(async () => {
 });
 after(async () => { if (ok) await h.clearDb(); await h.stopApp(); });
 
-// 2 user, 60 bài (bài mẫu đầu tiên có danh mục mang tag hiếm "hiem" chỉ ở 3 bài, danh mục ở 4 bài, thread ở 5 bài), like, bookmark, bình luận
+// 2 user, 60 bài, like, bookmark, bình luận. Tag hiếm "hiem" chỉ ở 3 bài (bài mẫu đầu tiên có danh mục
+// mang tag này nên lọc tag chọn tags_1), danh mục ở 4 bài, thread ở 5 bài
 async function seedFixture() {
   const [an, binh] = await User.insertMany([
     { username: 'an_test', email: 'an@test.local', passwordHash: 'x' },

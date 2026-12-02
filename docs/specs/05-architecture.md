@@ -34,6 +34,7 @@ uploads/            # ảnh bìa người dùng upload (có trong .gitignore, gi
 scripts/
   create-admin.js   # nâng một user đã đăng ký lên admin (specs/04)
   seed.js           # đổ dữ liệu demo vào DB riêng nhom3_blog_demo
+  explain.js        # npm run explain: chạy explain các truy vấn chính, in bảng stage/index (minh hoạ index của specs/03)
 ```
 
 ## Thứ tự triển khai

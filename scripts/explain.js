@@ -103,7 +103,12 @@ function buildQueries(s) {
     { id: 'likeCount', name: 'Đếm like của bài',
       run: () => Like.aggregate([{ $match: { post: s.likePost } }, { $group: { _id: 1, n: { $sum: 1 } } }]).explain(ES) },
     { id: 'bookmarks', name: 'Trang "Đã lưu" của tôi',
-      run: () => Bookmark.find({ user: s.bookmarkUser }).sort(NEWEST).limit(PAGE_SIZE).explain(ES) },
+      // Giống reactionController.bookmarks: chỉ bài đã lưu còn published
+      run: async () => {
+        const savedPostIds = await Bookmark.distinct('post', { user: s.bookmarkUser });
+        const publishedIds = await Post.distinct('_id', { _id: { $in: savedPostIds }, status: 'published' });
+        return Bookmark.find({ user: s.bookmarkUser, post: { $in: publishedIds } }).sort(NEWEST).limit(PAGE_SIZE).explain(ES);
+      } },
     { id: 'threadMember', name: 'Tôi đã tham gia thread chưa',
       run: () => ThreadMember.findOne({ thread: s.threadId, user: s.memberUser }).explain(ES) },
     { id: 'comments', name: 'Bình luận của bài',
