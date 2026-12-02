@@ -67,3 +67,4 @@ Hệ thống là một blog nhiều tác giả. Thành viên đăng bài, ngư�
 | 2026-11-13 | Thêm tính năng thread: BR12–BR14, UC21–UC25 (specs/02), collection `threads`, `threadmembers` và field `Post.thread` (specs/03), route + view thread (specs/04), bước 12 (specs/05). Bài trong thread hiện ở mọi nơi kèm nhãn thread | Hoang |
 | 2026-12-02 | Thêm "Bài liên quan" ở trang chi tiết bài: tối đa 5 bài đã đăng, chấm điểm theo số tag chung (+1 nếu cùng danh mục) bằng aggregation (UC02 ở specs/02, pipeline ở specs/03, view `posts/show` ở specs/04) | Hoang |
 | 2026-12-02 | Thêm `scripts/seed.js` (đổ dữ liệu demo vào DB riêng `nhom3_blog_demo`) vào cây thư mục specs/05. Chỉ là công cụ demo, không đổi route/quyền/dữ liệu | Hoang |
+| 2026-12-02 | Thêm `_id` vào cuối 3 index (posts trang chủ, posts nổi bật, bookmarks "Đã lưu") cho khớp sort có `_id` của controller, bỏ sort trong bộ nhớ; kết quả `npm run explain` ở reports/2026-12-02-explain-index.md (specs/03) | Hoang |

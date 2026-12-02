@@ -194,7 +194,10 @@ test('explainAll: truy vấn có index báo IXSCAN/TEXT đúng index, dòng $nat
 
   // Index mong đợi của từng truy vấn (spec 03, bảng Index)
   const expected = {
-    home: 'status_1_createdAt_-1',
+    // Index có _id ở cuối, khớp đúng sort của controller (có _id để phân trang ổn định)
+    home: 'status_1_createdAt_-1__id_-1',
+    popular: 'status_1_views_-1_createdAt_-1__id_-1',
+    bookmarks: 'user_1_createdAt_-1__id_-1',
     text: 'title_text',
     tag: 'tags_1',
     category: 'category_1',
@@ -205,10 +208,6 @@ test('explainAll: truy vấn có index báo IXSCAN/TEXT đúng index, dòng $nat
     threadMember: 'thread_1_user_1',
     comments: 'post_1_createdAt_1',
     commentCounts: 'post_1_createdAt_1',
-    // Sort có thêm _id nên không index nào trả sẵn thứ tự; planner được chọn giữa hai index
-    // cùng tiền tố, miễn không quét cả collection
-    bookmarks: ['user_1_createdAt_-1', 'user_1_post_1'],
-    popular: ['status_1_views_-1', 'status_1_createdAt_-1'],
   };
   for (const [id, allowed] of Object.entries(expected)) {
     const row = byId[id];
@@ -221,6 +220,15 @@ test('explainAll: truy vấn có index báo IXSCAN/TEXT đúng index, dòng $nat
     assert.ok(row.name, `${id}: thiếu tên`);
   }
   assert.match(byId.text.stages, /TEXT_MATCH/);
+
+  // Index trả sẵn thứ tự: không còn stage SORT trong bộ nhớ
+  for (const id of ['home', 'popular', 'bookmarks']) {
+    assert.doesNotMatch(byId[id].stages, /SORT/, `${id}: ${byId[id].stages}`);
+  }
+  // Trang 2 (skip 10, limit 10) chỉ đọc khoảng 20 key/document, không phải cả 48 bài đã đăng
+  assert.ok(byId.home.keysExamined <= 21, `home xét ${byId.home.keysExamined} key`);
+  assert.ok(byId.home.docsExamined <= 21, `home xét ${byId.home.docsExamined} document`);
+  assert.strictEqual(byId.home.nReturned, 10);
 
   for (const id of ['tagCollscan', 'mineCollscan']) {
     // Quét cả collection rồi mới sort trong bộ nhớ
