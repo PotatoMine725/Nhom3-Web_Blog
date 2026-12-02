@@ -184,15 +184,15 @@ Collection `threadmembers`, mỗi document là một cặp "user đã tham gia t
 | --- | --- | --- |
 | users | `email` (unique), `username` (unique) | Đăng nhập, chặn trùng (BR3) |
 | posts | `slug` (unique) | Mở bài theo URL (BR4) |
-| posts | `{ status: 1, createdAt: -1 }` | Trang chủ: bài đã đăng, mới nhất trước (BR7) |
+| posts | `{ status: 1, createdAt: -1, _id: -1 }` | Trang chủ: bài đã đăng, mới nhất trước (BR7). Có `_id` ở cuối để khớp đúng sort `{ createdAt: -1, _id: -1 }` của controller, MongoDB đọc index theo thứ tự và không phải sort trong bộ nhớ |
 | posts | `author`, `category`, `tags` | "Bài của tôi", lọc danh mục, lọc tag |
 | posts | text index trên `title`, `default_language: 'none'` | Tìm kiếm full-text theo từ khoá (UC03). `none` để MongoDB không bỏ stop word, không cắt đuôi từ theo tiếng Anh |
-| posts | `{ status: 1, views: -1 }` | Bài nổi bật (UC19) |
+| posts | `{ status: 1, views: -1, createdAt: -1, _id: -1 }` | Bài nổi bật (UC19). Khớp đúng sort `{ views: -1, createdAt: -1, _id: -1 }` để không sort trong bộ nhớ |
 | categories | `slug` (unique) | Lọc theo URL `/categories/:slug` |
 | comments | `{ post: 1, createdAt: 1 }` | Lấy bình luận của bài theo thứ tự |
 | likes, bookmarks | `{ user: 1, post: 1 }` (unique) | Chặn like / lưu trùng (BR9), kiểm tra "tôi đã like chưa", trang "Đã lưu" |
 | likes, bookmarks | `post` | Đếm like của một bài, xoá theo bài (BR6), thống kê |
-| bookmarks | `{ user: 1, createdAt: -1 }` | Trang "Đã lưu": lọc theo user, mới lưu nhất trước, phân trang |
+| bookmarks | `{ user: 1, createdAt: -1, _id: -1 }` | Trang "Đã lưu": lọc theo user, mới lưu nhất trước, phân trang. Khớp đúng sort `{ createdAt: -1, _id: -1 }` để không sort trong bộ nhớ |
 | posts | `{ thread: 1, status: 1, createdAt: -1 }` | Trang thread: bài đã đăng trong thread, mới nhất trước; cũng dùng khi xoá thread (`updateMany` theo `thread`) |
 | threads | `slug` (unique) | Mở thread theo URL `/threads/:slug` |
 | threadmembers | `{ thread: 1, user: 1 }` (unique) | Chặn tham gia trùng (BR12), kiểm tra "tôi đã tham gia chưa", đếm thành viên của thread |

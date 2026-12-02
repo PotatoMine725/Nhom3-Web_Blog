@@ -31,6 +31,7 @@ npm run dev          # chạy với nodemon (cần MongoDB đã bật)
 npm start            # chạy thường
 npm run create-admin -- <email>  # nâng user lên admin (cần MongoDB, có từ plan auth)
 npm run seed         # đổ dữ liệu demo vào nhom3_blog_demo (cần MongoDB; DB phải rỗng, thêm -- --reset để xoá và seed lại)
+npm run explain      # explain các truy vấn chính trên nhom3_blog_demo (đổi bằng MONGODB_URI_EXPLAIN hoặc tham số), chứng minh index được dùng
 npm test             # chạy test (node:test). Test cần DB dùng nhom3_blog_test, không có MongoDB thì tự skip
 ```
 

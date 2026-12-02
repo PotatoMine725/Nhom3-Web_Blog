@@ -37,14 +37,15 @@ const postSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-postSchema.index({ status: 1, createdAt: -1 });
+// Trang chủ: bài đã đăng, mới nhất trước. Có _id ở cuối để khớp sort { createdAt: -1, _id: -1 }, không phải sort trong bộ nhớ
+postSchema.index({ status: 1, createdAt: -1, _id: -1 });
 postSchema.index({ author: 1 });
 postSchema.index({ category: 1 });
 postSchema.index({ tags: 1 });
 // Trang thread: bài đã đăng trong thread, mới nhất trước; cũng dùng khi xoá thread
 postSchema.index({ thread: 1, status: 1, createdAt: -1 });
-// Bài nổi bật (UC19)
-postSchema.index({ status: 1, views: -1 });
+// Bài nổi bật (UC19): khớp sort { views: -1, createdAt: -1, _id: -1 }
+postSchema.index({ status: 1, views: -1, createdAt: -1, _id: -1 });
 // default_language: 'none' để MongoDB không bỏ stop word / cắt đuôi từ theo tiếng Anh
 postSchema.index({ title: 'text' }, { default_language: 'none' });
 
