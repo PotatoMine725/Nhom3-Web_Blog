@@ -125,19 +125,22 @@ async function seed({ reset = false } = {}) {
   const categories = [];
   for (const c of CATEGORIES) categories.push(await Category.create({ name: c.name }));
 
-  // 3. Thread và thành viên. Người tạo luôn là thành viên (giống controller tạo thread)
+  // 3. Thread và thành viên. Người tạo tham gia ngay lúc tạo thread (giống controller tạo thread);
+  // người khác tham gia sau khi thread có và sau khi họ đăng ký
   const threads = [];
-  const memberPairs = new Set();
+  const joinedAt = new Map(); // "threadId-userId" -> thời điểm tham gia (ms)
   const memberDocs = [];
   for (const t of THREADS) {
     const creator = pick(members);
-    const createdAt = between(creator.createdAt.getTime(), start + 30 * DAY);
+    const from = creator.createdAt.getTime();
+    const createdAt = between(from, Math.max(from, start + 30 * DAY));
     const thread = await Thread.create({ ...t, author: creator._id, createdAt });
     threads.push(thread);
-    const joined = [creator, ...sample(members.filter((u) => u !== creator), 4 + Math.floor(random() * 5))];
-    for (const u of joined) {
-      memberPairs.add(`${thread._id}-${u._id}`);
-      memberDocs.push({ user: u._id, thread: thread._id, createdAt: between(createdAt.getTime(), now) });
+    const others = sample(members.filter((u) => u !== creator), 4 + Math.floor(random() * 5));
+    for (const u of [creator, ...others]) {
+      const at = u === creator ? createdAt : between(Math.max(createdAt, u.createdAt), now - DAY);
+      joinedAt.set(`${thread._id}-${u._id}`, at.getTime());
+      memberDocs.push({ user: u._id, thread: thread._id, createdAt: at });
     }
   }
   await ThreadMember.insertMany(memberDocs);
@@ -150,8 +153,8 @@ async function seed({ reset = false } = {}) {
     const author = pick(users);
     const createdAt = between(Math.max(start, author.createdAt.getTime()), now - DAY);
     const status = i % 10 === 9 ? 'draft' : 'published';
-    // Gán thread khi tác giả là thành viên và bài viết sau khi thread được tạo (BR12)
-    const myThreads = threads.filter((th) => memberPairs.has(`${th._id}-${author._id}`) && th.createdAt <= createdAt);
+    // Gán thread khi tác giả là thành viên và bài viết sau lúc tác giả tham gia (BR12)
+    const myThreads = threads.filter((th) => joinedAt.get(`${th._id}-${author._id}`) <= createdAt.getTime());
     const thread = status === 'published' && myThreads.length && random() < 0.4 ? pick(myThreads)._id : null;
     const paragraphs = [0, 1, 2].map(() => sample(SENTENCES, 3).join(' '));
     const post = new Post({
@@ -170,18 +173,20 @@ async function seed({ reset = false } = {}) {
   }
   const published = posts.filter((p) => p.status === 'published');
 
-  // 5. Bình luận, like, bookmark chỉ trên bài đã đăng. Mỗi bài lấy tập user khác nhau nên không trùng cặp
+  // 5. Bình luận, like, bookmark chỉ trên bài đã đăng, sau khi có bài và sau khi user đăng ký.
+  // Mỗi bài lấy tập user khác nhau nên không trùng cặp
   const commentDocs = [];
   const likeDocs = [];
   const bookmarkDocs = [];
+  const afterBoth = (p, u) => between(Math.max(p.createdAt, u.createdAt), now);
   for (const p of published) {
-    const from = p.createdAt.getTime();
     for (let k = Math.floor(random() * 5); k > 0; k -= 1) {
-      commentDocs.push({ content: pick(COMMENTS), post: p._id, author: pick(users)._id, createdAt: between(from, now) });
+      const u = pick(users);
+      commentDocs.push({ content: pick(COMMENTS), post: p._id, author: u._id, createdAt: afterBoth(p, u) });
     }
     const likeCount = Math.min(users.length, Math.floor(p.views / 150) + Math.floor(random() * 3));
-    for (const u of sample(users, likeCount)) likeDocs.push({ user: u._id, post: p._id, createdAt: between(from, now) });
-    for (const u of sample(users, Math.floor(random() * 3))) bookmarkDocs.push({ user: u._id, post: p._id, createdAt: between(from, now) });
+    for (const u of sample(users, likeCount)) likeDocs.push({ user: u._id, post: p._id, createdAt: afterBoth(p, u) });
+    for (const u of sample(users, Math.floor(random() * 3))) bookmarkDocs.push({ user: u._id, post: p._id, createdAt: afterBoth(p, u) });
   }
   await Comment.insertMany(commentDocs);
   await Like.insertMany(likeDocs);

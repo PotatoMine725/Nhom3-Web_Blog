@@ -119,6 +119,52 @@ test('người tạo thread là thành viên; bài trong thread có tác giả l
   for (const p of threadPosts) assert.ok(members.has(`${p.thread}-${p.author}`), `bài ${p.slug}`);
 });
 
+test('ngày tạo thread và ngày tham gia nhất quán', async (t) => {
+  if (!hasDb) return t.skip('không có MongoDB');
+  const userDates = new Map((await User.find().lean()).map((u) => [String(u._id), u.createdAt.getTime()]));
+  const threads = new Map((await Thread.find().lean()).map((th) => [String(th._id), th]));
+  const joinedAt = new Map();
+  for (const m of await ThreadMember.find().lean()) {
+    const th = threads.get(String(m.thread));
+    const at = m.createdAt.getTime();
+    joinedAt.set(`${m.thread}-${m.user}`, at);
+    if (String(m.user) === String(th.author)) {
+      // Người tạo tham gia đúng lúc tạo thread
+      assert.strictEqual(at, th.createdAt.getTime(), `người tạo thread ${th.name}`);
+    } else {
+      assert.ok(at >= th.createdAt.getTime() && at >= userDates.get(String(m.user)), `thành viên thread ${th.name}`);
+    }
+  }
+  for (const th of threads.values()) {
+    assert.ok(th.createdAt.getTime() >= userDates.get(String(th.author)), `thread ${th.name} sớm hơn người tạo`);
+  }
+  for (const p of await Post.find({ thread: { $ne: null } }).lean()) {
+    const at = p.createdAt.getTime();
+    assert.ok(at >= threads.get(String(p.thread)).createdAt.getTime(), `bài ${p.slug} sớm hơn thread`);
+    assert.ok(at >= joinedAt.get(`${p.thread}-${p.author}`), `bài ${p.slug} sớm hơn lúc tác giả tham gia`);
+  }
+});
+
+test('không dữ liệu nào cũ hơn tài khoản của user hay bài nó thuộc về', async (t) => {
+  if (!hasDb) return t.skip('không có MongoDB');
+  const userDates = new Map((await User.find().lean()).map((u) => [String(u._id), u.createdAt.getTime()]));
+  const postDates = new Map();
+  for (const p of await Post.find().lean()) {
+    postDates.set(String(p._id), p.createdAt.getTime());
+    assert.ok(p.createdAt.getTime() >= userDates.get(String(p.author)), `bài ${p.slug}`);
+  }
+  const check = (docs, userField, label) => {
+    for (const d of docs) {
+      const at = d.createdAt.getTime();
+      assert.ok(at >= userDates.get(String(d[userField])), `${label} cũ hơn tài khoản`);
+      assert.ok(at >= postDates.get(String(d.post)), `${label} cũ hơn bài`);
+    }
+  };
+  check(await Comment.find().lean(), 'author', 'bình luận');
+  check(await Like.find().lean(), 'user', 'like');
+  check(await Bookmark.find().lean(), 'user', 'bookmark');
+});
+
 test('index text có sẵn nên tìm kiếm theo tiêu đề có kết quả', async (t) => {
   if (!hasDb) return t.skip('không có MongoDB');
   const found = await Post.find({ $text: { $search: 'mongodb' } });
