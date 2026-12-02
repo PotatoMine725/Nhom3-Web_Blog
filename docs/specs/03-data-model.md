@@ -234,6 +234,21 @@ Trang `/admin` chạy các truy vấn sau. Mỗi truy vấn là một aggregatio
 | Top 5 bài nhiều bình luận | comments | Như trên, trên collection comments |
 | Top 5 bài nhiều lượt xem | posts | `find({ status: 'published' }).sort({ views: -1 }).limit(5)` |
 
+## Bài liên quan (UC02)
+
+Trang `/posts/:slug` hiện tối đa 5 bài liên quan, chấm điểm theo số tag chung (cùng danh mục được cộng thêm 1). Dùng aggregation vì cần tính điểm cho từng bài rồi sắp xếp theo điểm, `find()` không làm được.
+
+| Bước | Pipeline trên `posts` |
+| --- | --- |
+| Lọc | `$match: { status: 'published', _id: { $ne: <bài hiện tại> }, $or: [{ tags: { $in: <tags bài hiện tại> } }, { category: <danh mục bài hiện tại> }] }` |
+| Chấm điểm | `$addFields: { score: { $add: [{ $size: { $setIntersection: ['$tags', <tags>] } }, <cùng danh mục ? 1 : 0> ] } }` |
+| Sắp xếp, lấy 5 | `$sort: { score: -1, createdAt: -1, _id: -1 }` → `$limit: 5` |
+| Lấy field cho thẻ bài | `$lookup` users lấy `username` của tác giả → `$project` các field thẻ bài cần (`title`, `slug`, `content`, `tags`, `views`, `coverImage`, `createdAt`, `author`) |
+
+- Chỉ lấy bài `published`, kể cả khi bài đang xem là bài nháp (tác giả / admin xem).
+- Bài "Chưa phân loại" (`category = null`): không thêm điều kiện danh mục và không cộng điểm danh mục, để các bài chưa phân loại không bị coi là "cùng danh mục" với nhau. Chỉ có điều kiện tag.
+- Bài không có tag và không có danh mục thì không chạy truy vấn, không hiện mục "Bài liên quan".
+
 ## Ví dụ một document Post
 
 ```json
