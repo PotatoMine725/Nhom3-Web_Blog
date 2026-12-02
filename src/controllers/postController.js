@@ -122,9 +122,47 @@ async function addCommentCounts(posts) {
   });
 }
 
+// UC02: tối đa 5 bài đã đăng liên quan tới bài đang xem (spec 03, mục "Bài liên quan").
+// Điểm = số tag chung, cùng danh mục thì +1. Bài "Chưa phân loại" (category null) chỉ xét tag,
+// để các bài chưa phân loại không bị coi là cùng danh mục với nhau.
+async function findRelatedPosts(post) {
+  const tags = [...post.tags]; // mảng thường, aggregate không nhận mảng của mongoose
+  const categoryId = post.category ? post.category._id : null; // category đã populate
+  if (!tags.length && !categoryId) return [];
+
+  const or = [];
+  if (tags.length) or.push({ tags: { $in: tags } });
+  if (categoryId) or.push({ category: categoryId });
+
+  // aggregate không tự ép kiểu nên truyền thẳng ObjectId
+  const posts = await Post.aggregate([
+    { $match: { status: 'published', _id: { $ne: post._id }, $or: or } },
+    {
+      $addFields: {
+        score: {
+          $add: [
+            { $size: { $setIntersection: [{ $ifNull: ['$tags', []] }, tags] } },
+            categoryId ? { $cond: [{ $eq: ['$category', categoryId] }, 1, 0] } : 0,
+          ],
+        },
+      },
+    },
+    { $sort: { score: -1, createdAt: -1, _id: -1 } },
+    { $limit: 5 },
+    // Lấy username tác giả; $lookup trả mảng nên lấy phần tử đầu
+    { $lookup: { from: 'users', localField: 'author', foreignField: '_id', as: 'author', pipeline: [{ $project: { username: 1 } }] } },
+    { $set: { author: { $arrayElemAt: ['$author', 0] } } },
+    // Chỉ giữ field thẻ bài (partials/post-card) cần
+    { $project: { title: 1, slug: 1, content: 1, tags: 1, views: 1, coverImage: 1, createdAt: 1, author: 1 } },
+  ]);
+  await addCommentCounts(posts);
+  return posts;
+}
+
 // Render trang bài kèm bình luận; commentController dùng lại để hiện lỗi form bình luận
 async function renderShow(res, post, { status = 200, errors = [], commentContent = '' } = {}) {
   const user = res.locals.currentUser;
+  const relatedPosts = await findRelatedPosts(post);
   // Số like và trạng thái nút Like / Lưu của người đang xem (UC17, UC18)
   const likeCount = await Like.countDocuments({ post: post._id });
   const liked = user ? Boolean(await Like.exists({ user: user._id, post: post._id })) : false;
@@ -147,6 +185,7 @@ async function renderShow(res, post, { status = 200, errors = [], commentContent
     likeCount,
     liked,
     bookmarked,
+    relatedPosts,
   });
 }
 
