@@ -33,6 +33,7 @@ src/
 uploads/            # ảnh bìa người dùng upload (có trong .gitignore, giữ thư mục bằng .gitkeep)
 scripts/
   create-admin.js   # nâng một user đã đăng ký lên admin (specs/04)
+  seed.js           # đổ dữ liệu demo vào DB riêng nhom3_blog_demo (đề xuất 2026-12-02, chờ nhóm duyệt)
 ```
 
 ## Thứ tự triển khai
