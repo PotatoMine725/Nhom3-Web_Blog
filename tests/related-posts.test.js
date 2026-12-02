@@ -37,6 +37,7 @@ async function relatedSection(slug, c = h.client()) {
 
 // Tiêu đề các bài trong mục, theo thứ tự hiện ra
 function titles(section) {
+  assert.ok(section, 'phải có mục Bài liên quan');
   return [...section.matchAll(/class="post-row__title"><a href="[^"]*">([^<]*)<\/a>/g)].map((m) => m[1]);
 }
 

@@ -6,7 +6,7 @@
 
 ## Đã làm
 
-- Spec: `specs/02` (UC02 thêm "tối đa 5 bài liên quan"), `specs/03` (mục mới "Bài liên quan (UC02)": pipeline, lý do dùng aggregation, quy tắc bài "Chưa phân loại"), `specs/04` (view `posts/show` có "Bài liên quan", ẩn nếu không có bài).
+- Spec: `specs/01` (thêm dòng lịch sử thay đổi), `specs/02` (UC02 thêm "tối đa 5 bài liên quan"), `specs/03` (mục mới "Bài liên quan (UC02)": pipeline, lý do dùng aggregation, quy tắc bài "Chưa phân loại"), `specs/04` (view `posts/show` có "Bài liên quan", ẩn nếu không có bài).
 - `src/controllers/postController.js`: hàm `findRelatedPosts(post)`:
   - `$match` bài `published`, khác bài đang xem, có tag chung hoặc cùng danh mục → `$addFields score` (số tag chung bằng `$setIntersection`, +1 nếu cùng danh mục) → `$sort { score: -1, createdAt: -1, _id: -1 }` → `$limit 5` → `$lookup` users lấy `username` → `$project` field thẻ bài cần. Sau đó dùng lại `addCommentCounts` để thẻ bài có số bình luận.
   - Bài không có danh mục: không thêm nhánh danh mục vào `$or` và không cộng điểm danh mục, nên các bài "Chưa phân loại" không được coi là cùng danh mục với nhau.
@@ -22,7 +22,10 @@
 
 ## Kết quả kiểm thử
 
-Chạy với DB test riêng `nhom3_blog_related_test` (`MONGODB_URI_TEST=...`). Trước khi viết code, 8 test mới đều fail vì thiếu mục `id="related-posts"` (đúng lý do).
+Chạy với DB test riêng `nhom3_blog_related_test` (`MONGODB_URI_TEST=...`).
+
+- Khi chưa có mục (bỏ dòng include partial trong `show.ejs`): 7 fail, 1 pass. Cả 7 fail đúng lý do: thiếu `id="related-posts"` ("phải có mục Bài liên quan"). Test "ẩn cả mục" pass sẵn vì khi chưa có code thì mục đương nhiên không hiện; test này chỉ có ý nghĩa sau khi có code.
+- Đã thử bỏ quy tắc "Chưa phân loại" (luôn thêm `{ category: categoryId }` vào `$or`, kể cả khi null): 3 test fail (thứ tự theo tag, ẩn mục, "Chưa phân loại") vì bài chưa phân loại không chung tag bị hiện ra. Vậy test bắt được lỗi này.
 
 | # | Thao tác | Kết quả | Đạt? |
 | --- | --- | --- | --- |
