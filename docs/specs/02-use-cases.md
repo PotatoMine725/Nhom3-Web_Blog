@@ -17,7 +17,7 @@ Có 3 actor theo quan hệ kế thừa: Thành viên làm được mọi thứ c
 | Mã | Use case | Actor chính | Quy tắc liên quan |
 | --- | --- | --- | --- |
 | UC01 | Xem danh sách bài viết (phân trang) | Khách | BR5, BR7 |
-| UC02 | Xem chi tiết bài viết + bình luận (tăng lượt xem) | Khách | BR5, BR10 |
+| UC02 | Xem chi tiết bài viết + bình luận (tăng lượt xem), tối đa 5 bài liên quan | Khách | BR5, BR10 |
 | UC03 | Tìm kiếm full-text, lọc kết hợp danh mục + tag | Khách | BR5 |
 | UC04 | Đăng ký | Khách | BR3 |
 | UC05 | Đăng nhập | Khách | BR8 |
