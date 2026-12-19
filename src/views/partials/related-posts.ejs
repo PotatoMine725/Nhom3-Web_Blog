@@ -1,0 +1,9 @@
+<%# Bài liên quan (UC02). Nhận relatedPosts (tối đa 5 bài đã đăng). Rỗng thì không in gì, kể cả tiêu đề %>
+<% if (relatedPosts.length) { %>
+  <section id="related-posts" class="mt-5">
+    <h2 class="h5 mb-0">Bài liên quan</h2>
+    <% relatedPosts.forEach(function (p) { %>
+      <%- include('post-card', { post: p }) %>
+    <% }) %>
+  </section>
+<% } %>
